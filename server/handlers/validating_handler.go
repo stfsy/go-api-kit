@@ -14,8 +14,11 @@ func ValidatingHandler[T any](handler func(http.ResponseWriter, *http.Request, *
 	return func(w http.ResponseWriter, r *http.Request) {
 		method := r.Method
 		hasBody := false
+		validateEmpty := false
+
 		switch method {
 		case http.MethodPost, http.MethodPut, http.MethodPatch:
+			validateEmpty = true
 			if r.ContentLength != 0 && r.Body != nil && r.Body != http.NoBody {
 				hasBody = true
 			}
@@ -30,37 +33,38 @@ func ValidatingHandler[T any](handler func(http.ResponseWriter, *http.Request, *
 			}
 		}
 
+		if !hasBody && !validateEmpty {
+			handler(w, r, nil)
+			return
+		}
+
+		var body T
 		if hasBody {
-			var body T
 			decoder := json.NewDecoder(r.Body)
 			decoder.DisallowUnknownFields()
 
 			if err := decoder.Decode(&body); err != nil {
-				if errors.Is(err, io.EOF) {
-					// Empty body passes through as nil payload
+				if !errors.Is(err, io.EOF) {
+					SendBadRequest(w, nil)
+					return
+				}
+				if !validateEmpty {
 					handler(w, r, nil)
 					return
 				}
-				SendBadRequest(w, nil)
-				return
 			}
+		}
 
-			errors := validation.ValidateStruct(&body)
-			if len(errors) != 0 {
-				// convert errors to ErrorDetails
-				errorDetails := make(ErrorDetails, len(errors))
-
-				for field, errDetail := range errors {
-					errorDetails[field] = ErrorDetail{Message: errDetail.Message}
-				}
-				SendValidationError(w, errorDetails)
-				return
+		validationErrors := validation.ValidateStruct(&body)
+		if len(validationErrors) != 0 {
+			errorDetails := make(ErrorDetails, len(validationErrors))
+			for field, errDetail := range validationErrors {
+				errorDetails[field] = ErrorDetail{Message: errDetail.Message}
 			}
-
-			handler(w, r, &body)
+			SendValidationError(w, errorDetails)
 			return
 		}
 
-		handler(w, r, nil)
+		handler(w, r, &body)
 	}
 }

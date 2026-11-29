@@ -161,28 +161,24 @@ func TestValidatingHandler_UnknownFields(t *testing.T) {
 	}
 }
 
+type optionalPayload struct {
+	Name string `json:"name" validate:"omitempty,min=2"`
+}
+
 func TestValidatingHandler_PostZeroContentLength(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader([]byte{}))
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Content-Length", "0")
 	w := httptest.NewRecorder()
 
-	handlerCalled := false
 	handler := func(w http.ResponseWriter, r *http.Request, p *testPayload) {
-		handlerCalled = true
-		if p != nil {
-			t.Errorf("expected nil payload for zero content-length POST, got %v", p)
-		}
-		w.WriteHeader(http.StatusOK)
+		t.Error("handler should not be called when required fields are missing")
 	}
 
 	ValidatingHandler[testPayload](handler)(w, req)
 
-	if !handlerCalled {
-		t.Error("expected handler to be called for POST with zero content-length")
-	}
-	if w.Result().StatusCode != http.StatusOK {
-		t.Errorf("expected status 200, got %d", w.Result().StatusCode)
+	if w.Result().StatusCode != http.StatusBadRequest {
+		t.Errorf("expected status 400, got %d", w.Result().StatusCode)
 	}
 }
 
@@ -191,22 +187,57 @@ func TestValidatingHandler_PostEmptyBody(t *testing.T) {
 	req.Header.Set("Content-Type", "application/json")
 	w := httptest.NewRecorder()
 
-	handlerCalled := false
 	handler := func(w http.ResponseWriter, r *http.Request, p *testPayload) {
-		handlerCalled = true
-		if p != nil {
-			t.Errorf("expected nil payload for empty body, got %v", p)
-		}
-		w.WriteHeader(http.StatusOK)
+		t.Error("handler should not be called when required fields are missing")
 	}
 
 	ValidatingHandler[testPayload](handler)(w, req)
 
-	if !handlerCalled {
-		t.Error("expected handler to be called for POST with empty body")
+	if w.Result().StatusCode != http.StatusBadRequest {
+		t.Errorf("expected status 400, got %d", w.Result().StatusCode)
 	}
-	if w.Result().StatusCode != http.StatusOK {
-		t.Errorf("expected status 200, got %d", w.Result().StatusCode)
+}
+
+func TestValidatingHandler_PostEOFBody(t *testing.T) {
+	req := httptest.NewRequest(http.MethodPost, "/", bytes.NewReader([]byte{}))
+	req.ContentLength = -1
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+
+	handler := func(w http.ResponseWriter, r *http.Request, p *testPayload) {
+		t.Error("handler should not be called on EOF body when required fields are missing")
+	}
+
+	ValidatingHandler[testPayload](handler)(w, req)
+
+	if w.Result().StatusCode != http.StatusBadRequest {
+		t.Errorf("expected status 400, got %d", w.Result().StatusCode)
+	}
+}
+
+func TestValidatingHandler_EmptyBodyOptionalStruct(t *testing.T) {
+	for _, method := range []string{http.MethodPost, http.MethodPut, http.MethodPatch} {
+		req := httptest.NewRequest(method, "/", http.NoBody)
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+
+		handlerCalled := false
+		handler := func(w http.ResponseWriter, r *http.Request, p *optionalPayload) {
+			handlerCalled = true
+			if p == nil {
+				t.Errorf("expected non-nil zero-value payload for %s with optional struct, got nil", method)
+			}
+			w.WriteHeader(http.StatusOK)
+		}
+
+		ValidatingHandler[optionalPayload](handler)(w, req)
+
+		if !handlerCalled {
+			t.Errorf("expected handler to be called for %s with optional struct", method)
+		}
+		if w.Result().StatusCode != http.StatusOK {
+			t.Errorf("expected status 200 for %s, got %d", method, w.Result().StatusCode)
+		}
 	}
 }
 
