@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.15.2](https://github.com/stfsy/go-api-kit/compare/v1.15.1...v1.15.2) (2026-12-03)
+
+
+### Features
+
+* add high level methods for sending responses with certain status codes ([f97c659](https://github.com/stfsy/go-api-kit/commit/f97c6594fb30bcbd51c4d7327538b8b1cc7577a3))
+
+
+### Miscellaneous Chores
+
+* **ci:** ensure only one release please job is running ([88aff23](https://github.com/stfsy/go-api-kit/commit/88aff232f0595056640fa731b4e8d609e68e8cf6))
+* **deps:** update dependencies ([0d92672](https://github.com/stfsy/go-api-kit/commit/0d926725ec346e710c6fe349257e3c59a9b1ad08))
+
 ## [1.15.1](https://github.com/stfsy/go-api-kit/compare/v1.15.0...v1.15.1) (2026-11-29)
 
 
