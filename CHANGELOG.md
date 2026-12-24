@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.15.3](https://github.com/stfsy/go-api-kit/compare/v1.15.2...v1.15.3) (2026-12-24)
+
+
+### Miscellaneous Chores
+
+* update stale workflow to run weekly ([1a82905](https://github.com/stfsy/go-api-kit/commit/1a82905dc6ce3d390cf25c4a0202092de343d9dd))
+
 ## [1.15.2](https://github.com/stfsy/go-api-kit/compare/v1.15.1...v1.15.2) (2026-12-03)
 
 
